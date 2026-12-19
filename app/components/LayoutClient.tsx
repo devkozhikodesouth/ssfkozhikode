@@ -12,6 +12,7 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
   const isAdminRoute =
     pathname.startsWith("/adminlogin") ||
     pathname.startsWith("/fundchallenge") ||
+    pathname.startsWith("/councillors") ||
     pathname.startsWith("/mutaallim-conference/report");
 
   return (
