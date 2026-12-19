@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Menu,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   LogOut,
   Sparkles,
   GraduationCap,
@@ -24,6 +25,7 @@ import {
   School,
   ListChecks,
   Settings2,
+  Users,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAttendanceMode } from "@/app/utils/useAttendanceMode";
@@ -135,6 +137,14 @@ const MENU: {
     ],
   },
   {
+    id: "councillors",
+    label: "District Councillors",
+    subtitle: "Council 2027–2028",
+    icon: Users,
+    badge: "New",
+    items: [{ name: "Attendance", path: "/adminlogin/councillors", icon: UserCheck }],
+  },
+  {
     id: "fund",
     label: "Fund Challenge",
     subtitle: "Members & Targets",
@@ -184,7 +194,19 @@ export default function AdminLayout({
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openGroup, setOpenGroup] = useState<string | null>("fund");
+  // Collapsible menu groups: the group holding the current page opens itself
+  const groupOf = (path: string) =>
+    MENU.find((g) => g.items.some((i) => i.path === path))?.id;
+  const [openGroups, setOpenGroups] = useState<string[]>(() => {
+    const id = groupOf(pathname);
+    return id ? [id] : ["fund"];
+  });
+  useEffect(() => {
+    const id = groupOf(pathname);
+    if (id) setOpenGroups((o) => (o.includes(id) ? o : [...o, id]));
+  }, [pathname]);
+  const toggleGroup = (id: string) =>
+    setOpenGroups((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
 
   // Event shortcuts in the mobile bottom bar only while on a (hidden) event page
   const eventBase = pathname.startsWith("/adminlogin/gc26")
@@ -252,21 +274,33 @@ export default function AdminLayout({
         <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
           {MENU.filter((group) => !group.hidden).map((group) => (
             <div key={group.id} className="space-y-1.5">
-              {/* Group Header */}
+              {/* Group Header (click to collapse / expand) */}
               {sidebarOpen ? (
-                <div className="px-3 py-1 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.id)}
+                  aria-expanded={openGroups.includes(group.id)}
+                  className="w-full px-3 py-1.5 flex items-center justify-between rounded-lg hover:bg-slate-100/80 transition cursor-pointer"
+                >
                   <div className="flex items-center gap-1.5 text-slate-400">
                     <group.icon className="w-3.5 h-3.5 text-purple-600" />
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                       {group.label}
                     </span>
                   </div>
-                  {group.badge && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black">
-                      {group.badge}
-                    </span>
-                  )}
-                </div>
+                  <div className="flex items-center gap-1.5">
+                    {group.badge && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black">
+                        {group.badge}
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                        openGroups.includes(group.id) ? "" : "-rotate-90"
+                      }`}
+                    />
+                  </div>
+                </button>
               ) : (
                 <div className="w-full flex justify-center py-1">
                   <span className="w-6 h-0.5 bg-slate-200 rounded-full" />
@@ -274,7 +308,11 @@ export default function AdminLayout({
               )}
 
               {/* Group Items */}
-              <div className="space-y-1">
+              <div
+                className={`space-y-1 ${
+                  !sidebarOpen || openGroups.includes(group.id) ? "" : "hidden"
+                }`}
+              >
                 {group.items.map((item) => {
                   const isActive = pathname === item.path;
                   const IconComponent = item.icon;
@@ -398,21 +436,33 @@ export default function AdminLayout({
               <nav className="flex-1 px-4 py-4 space-y-4 overflow-y-auto">
                 {MENU.filter((group) => !group.hidden).map((group) => (
                   <div key={group.id} className="space-y-1.5">
-                    <div className="px-2 py-1 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.id)}
+                      aria-expanded={openGroups.includes(group.id)}
+                      className="w-full px-2 py-2 flex items-center justify-between rounded-lg active:bg-slate-100 cursor-pointer"
+                    >
                       <div className="flex items-center gap-1.5">
                         <group.icon className="w-3.5 h-3.5 text-purple-600" />
                         <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                           {group.label}
                         </span>
                       </div>
-                      {group.badge && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black">
-                          {group.badge}
-                        </span>
-                      )}
-                    </div>
+                      <div className="flex items-center gap-1.5">
+                        {group.badge && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black">
+                            {group.badge}
+                          </span>
+                        )}
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 transition-transform ${
+                            openGroups.includes(group.id) ? "" : "-rotate-90"
+                          }`}
+                        />
+                      </div>
+                    </button>
 
-                    <div className="space-y-1">
+                    <div className={`space-y-1 ${openGroups.includes(group.id) ? "" : "hidden"}`}>
                       {group.items.map((item) => {
                         const isActive = pathname === item.path;
                         const IconComponent = item.icon;
