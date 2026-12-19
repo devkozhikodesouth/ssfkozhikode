@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/app/lib/mongodb";
 import Division from "@/app/models/Division";
 import Councillor from "@/app/models/Councillor";
-import { maskPhone } from "@/app/utils/councillors";
+import { OTHER_ID, OTHER_LABEL, maskPhone } from "@/app/utils/councillors";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +16,10 @@ export async function GET(req: NextRequest) {
     const divisionId = req.nextUrl.searchParams.get("divisionId");
 
     if (divisionId) {
-      if (!OBJECT_ID.test(divisionId)) {
+      if (divisionId !== OTHER_ID && !OBJECT_ID.test(divisionId)) {
         return NextResponse.json({ success: false, message: "Invalid division" }, { status: 400 });
       }
-      const rows = await Councillor.find({ divisionId }).select("name phone attended attendedAt").sort({ name: 1 }).lean();
+      const rows = await Councillor.find({ divisionId: divisionId === OTHER_ID ? null : divisionId }).select("name phone attended attendedAt").sort({ name: 1 }).lean();
       return NextResponse.json({
         success: true,
         councillors: rows.map((r) => ({ id: String(r._id), name: r.name, phone: maskPhone(r.phone), attended: !!r.attended, attendedAt: r.attendedAt })),
@@ -31,12 +31,12 @@ export async function GET(req: NextRequest) {
       Councillor.aggregate([{ $group: { _id: "$divisionId", total: { $sum: 1 } } }]),
     ]);
     const totalBy = new Map(counts.map((c) => [String(c._id), c.total]));
-    return NextResponse.json({
-      success: true,
-      divisions: divisions
-        .map((d) => ({ id: String(d._id), name: d.divisionName, total: totalBy.get(String(d._id)) || 0 }))
-        .filter((d) => d.total > 0),
-    });
+    const list = divisions
+      .map((d) => ({ id: String(d._id), name: d.divisionName, total: totalBy.get(String(d._id)) || 0 }))
+      .filter((d) => d.total > 0);
+    const others = totalBy.get("null") || 0;
+    if (others > 0) list.push({ id: OTHER_ID, name: OTHER_LABEL, total: others });
+    return NextResponse.json({ success: true, divisions: list });
   } catch (e) {
     console.error("Councillor list error:", e);
     return NextResponse.json({ success: false, message: "Something went wrong. Please try again." }, { status: 500 });

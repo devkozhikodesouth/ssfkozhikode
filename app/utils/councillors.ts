@@ -55,3 +55,9 @@ export const clock = (m: number) => {
   const h = Math.floor(m / 60);
   return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
+
+/* Councillors with no division are grouped as "Other" */
+export const OTHER_ID = "other";
+export const OTHER_LABEL = "Other";
+/* "Kozhikode Division" / "Other" */
+export const divisionText = (name: string) => (name === OTHER_LABEL ? OTHER_LABEL : `${name} Division`);
