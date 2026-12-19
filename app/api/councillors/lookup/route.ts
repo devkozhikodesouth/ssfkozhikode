@@ -4,6 +4,7 @@ import Division from "@/app/models/Division";
 import Councillor from "@/app/models/Councillor";
 import { lookupLimited } from "@/app/lib/rateLimit";
 import { normalizePhone } from "@/app/utils/mutaallim";
+import { OTHER_LABEL } from "@/app/utils/councillors";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
         id: String(c._id),
         name: c.name,
         phone: c.phone,
-        division: c.divisionId?.divisionName || "",
+        division: c.divisionId?.divisionName || OTHER_LABEL,
         attended: !!c.attended,
         attendedAt: c.attendedAt,
       },

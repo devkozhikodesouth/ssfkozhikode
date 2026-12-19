@@ -26,6 +26,7 @@ import {
   ListChecks,
   Settings2,
   Users,
+  UserPlus,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAttendanceMode } from "@/app/utils/useAttendanceMode";
@@ -142,7 +143,11 @@ const MENU: {
     subtitle: "Council 2027–2028",
     icon: Users,
     badge: "New",
-    items: [{ name: "Attendance", path: "/adminlogin/councillors", icon: UserCheck }],
+    items: [
+      { name: "Attendance", path: "/adminlogin/councillors", icon: ListChecks },
+      { name: "Mark Attendance", path: "/adminlogin/councillors/mark", icon: UserCheck },
+      { name: "Add Councillors", path: "/adminlogin/councillors/add", icon: UserPlus },
+    ],
   },
   {
     id: "fund",

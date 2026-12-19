@@ -3,6 +3,7 @@ import { connectDB } from "@/app/lib/mongodb";
 import Division from "@/app/models/Division";
 import Councillor from "@/app/models/Councillor";
 import { rateLimit, clientIp } from "@/app/lib/rateLimit";
+import { OTHER_LABEL } from "@/app/utils/councillors";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
       councillor: {
         id: String(c._id),
         name: c.name,
-        division: c.divisionId?.divisionName || "",
+        division: c.divisionId?.divisionName || OTHER_LABEL,
         attended: !!c.attended,
         attendedAt: c.attendedAt,
       },
