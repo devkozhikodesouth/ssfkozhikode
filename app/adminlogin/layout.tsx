@@ -27,6 +27,7 @@ import {
   Settings2,
   Users,
   UserPlus,
+  Footprints,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAttendanceMode } from "@/app/utils/useAttendanceMode";
@@ -148,6 +149,14 @@ const MENU: {
       { name: "Mark Attendance", path: "/adminlogin/councillors/mark", icon: UserCheck },
       { name: "Add Councillors", path: "/adminlogin/councillors/add", icon: UserPlus },
     ],
+  },
+  {
+    id: "chuvadu",
+    label: "Chuvadu Camp",
+    subtitle: "Pathiyunna Vazhikal 1.0",
+    icon: Footprints,
+    badge: "New",
+    items: [{ name: "Registrations & Attendance", path: "/adminlogin/chuvadu", icon: ListChecks }],
   },
   {
     id: "fund",
