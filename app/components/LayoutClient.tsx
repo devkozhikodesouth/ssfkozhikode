@@ -13,6 +13,7 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
     pathname.startsWith("/adminlogin") ||
     pathname.startsWith("/fundchallenge") ||
     pathname.startsWith("/councillors") ||
+    pathname.startsWith("/chuvadu") ||
     pathname.startsWith("/mutaallim-conference/report");
 
   return (

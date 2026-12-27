@@ -3,6 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import Image from "next/image";
 import { Sparkles, ArrowRight } from "lucide-react";
 import LogoSlider from "./LogoSlider";
 
@@ -36,27 +37,29 @@ const LandingPage = () => {
           </p>
 
           {/* Primary Event Card */}
-          <div className="w-full max-w-2xl text-left mt-2">
-            {/* Muta'allim Sammelanam Event Card */}
-            <div className="group relative rounded-3xl p-8 sm:p-10 bg-white/90 border border-fuchsia-200/80 hover:border-fuchsia-400 transition-all duration-300 shadow-xl hover:shadow-2xl flex flex-col justify-between backdrop-blur-sm">
-              <div>
-                <div className="flex justify-between items-center mb-4">
-                  <span className="px-3.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-700 text-xs font-medium uppercase tracking-wider border border-fuchsia-200">
-                    2026 Nov 25 • Wednesday
-                  </span>
-                  <Sparkles className="w-6 h-6 text-[#E415A3]" />
-                </div>
-                <h3 className="text-3xl sm:text-4xl font-medium text-slate-900 group-hover:text-[#D6229F] transition">
-                  Muta&apos;allim Sammelanam
-                </h3>
-                <p className="text-base sm:text-lg text-slate-600 mt-3 leading-relaxed font-normal">
-                  Muta&apos;allim Sammelanam at Mukkam, organised by SSF Kozhikode South. Register with your mobile number to get your QR pass.
-                </p>
+          <div className="w-full max-w-2xl text-left mt-2 space-y-6">
+            {/* Chuvadu Pathiyunna Vazhikal 1.0 camp card */}
+            <div className="group relative overflow-hidden rounded-3xl p-8 sm:p-10 bg-white/90 border border-lime-300/80 hover:border-lime-500 transition-all duration-300 shadow-xl hover:shadow-2xl backdrop-blur-sm">
+              <div className="flex justify-between items-center mb-4">
+                <span className="px-3.5 py-1 rounded-full bg-lime-100 text-lime-800 text-xs font-medium uppercase tracking-wider border border-lime-300">
+                  2026 Dec 31 • Thursday • 5 PM
+                </span>
+                <Sparkles className="w-6 h-6 text-lime-600" />
               </div>
-
-              <Link href="/mutaallim-conference" className="mt-8">
-                <button className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#6513B5] via-[#A712AA] to-[#E415A3] hover:from-[#7829C0] hover:to-[#E415A3] text-white text-base sm:text-lg font-medium shadow-lg shadow-[#3A0A7A]/25 flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer">
-                  <span>Register for Muta&apos;allim Sammelanam</span>
+              <Image
+                src="/1.png"
+                alt="ചുവടു പതിയുന്ന വഴികൾ 1.0"
+                width={1716}
+                height={1347}
+                sizes="(min-width: 640px) 320px, 70vw"
+                className="mx-auto h-auto w-[70%] max-w-[320px] drop-shadow-[0_8px_10px_rgba(84,138,14,0.3)]"
+              />
+              <p className="text-base sm:text-lg text-slate-600 mt-4 text-center leading-relaxed font-normal">
+                Camp at Markaz Knowledge City, organised by SSF Kozhikode South. Register and get your QR pass.
+              </p>
+              <Link href="/chuvadu" className="mt-6 block">
+                <button className="w-full py-4 rounded-2xl bg-gradient-to-b from-[#8ABB1F] to-[#548A0E] hover:from-[#7DAB1A] hover:to-[#4A7A0C] text-white text-base sm:text-lg font-medium shadow-lg shadow-[#548A0E]/30 flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer">
+                  <span>Register now</span>
                   <ArrowRight className="w-5 h-5" />
                 </button>
               </Link>
