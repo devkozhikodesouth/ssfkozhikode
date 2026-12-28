@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, Copy, Download, DoorClosed, DoorOpen, Loader2, Minus, Search, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, DoorClosed, DoorOpen, Loader2, Minus, Search, Share2, X } from "lucide-react";
 import * as XLSX from "xlsx";
-import { CAMP, SESSIONS, sessionStarted } from "@/app/utils/chuvadu";
+import { CAMP, DESIGNATIONS, SESSIONS, sessionStarted } from "@/app/utils/chuvadu";
 import { formatIstTime } from "@/app/utils/councillors";
 
 type Row = {
@@ -14,6 +14,7 @@ type Filter = "" | "present" | "absent";
 
 export default function ChuvaduAdminPage() {
   const [rows, setRows] = useState<Row[]>([]);
+  const [divisions, setDivisions] = useState<{ id: string; name: string }[]>([]);
   const [open, setOpen] = useState(true);
   const [scanPath, setScanPath] = useState("");
   const [loading, setLoading] = useState(true);
@@ -22,6 +23,8 @@ export default function ChuvaduAdminPage() {
   const [designation, setDesignation] = useState("");
   const [filter, setFilter] = useState<Filter>("");
   const [q, setQ] = useState("");
+  const [notice, setNotice] = useState("");
+  const [preview, setPreview] = useState<string | null>(null); // WhatsApp text awaiting confirmation
   const [linksOpen, setLinksOpen] = useState(false);
   const [copiedNo, setCopiedNo] = useState<number | null>(null);
 
@@ -31,6 +34,7 @@ export default function ChuvaduAdminPage() {
       .then((d) => {
         if (!d.success) return setError(d.message || "Failed to load");
         setRows(d.registrations);
+        setDivisions(d.divisions);
         setOpen(d.registrationOpen);
         setScanPath(d.scanPath);
         setError("");
@@ -45,18 +49,15 @@ export default function ChuvaduAdminPage() {
   }, []);
 
   const held = SESSIONS.filter((s) => sessionStarted(s));
+  const showTotals = SESSIONS.length > 1; // with one session its own column says it all
   const stats = (r: Row) => {
     const attended = SESSIONS.filter((s) => r.attendance[s.no]).length;
     const missed = held.filter((s) => !r.attendance[s.no]).length;
     return { attended, missed };
   };
 
-  const divisions = useMemo(() => {
-    const m = new Map<string, string>();
-    rows.forEach((r) => m.set(r.divisionId, r.division));
-    return [...m].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [rows]);
-  const designations = useMemo(() => [...new Set(rows.map((r) => r.designation))].sort(), [rows]);
+  // Every designation in the form, plus any older value still saved on a registration
+  const designations = useMemo(() => [...new Set<string>([...DESIGNATIONS, ...rows.map((r) => r.designation)])], [rows]);
 
   const scope = useMemo(
     () => rows.filter((r) => (!division || r.divisionId === division) && (!designation || r.designation === designation)),
@@ -89,6 +90,39 @@ export default function ChuvaduAdminPage() {
     setTimeout(() => setCopiedNo((c) => (c === no ? null : c)), 1500);
   };
 
+  /* The list on screen (all filters applied) as WhatsApp text, grouped by division */
+  const buildMessage = () => {
+    const groups = new Map<string, Row[]>();
+    list.forEach((r) => groups.set(r.division, [...(groups.get(r.division) ?? []), r]));
+    const which = filter === "present" ? "Attended" : filter === "absent" ? "Missed a session" : "Registered";
+    const text = [
+      `*${CAMP.title} ${CAMP.version}*`,
+      `${which}${designation ? ` · ${designation}` : ""}: ${list.length}`,
+      ...[...groups]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([name, people]) =>
+          [`\n*${name} Division* (${people.length})`, ...people.map((r, i) => `${i + 1}. ${r.name} - ${r.phone}`)].join("\n")
+        ),
+    ].join("\n");
+    return text;
+  };
+
+  const openPreview = () => {
+    setNotice("");
+    setPreview(buildMessage());
+  };
+
+  const sendWhatsApp = (text: string) => {
+    // WhatsApp links break on very long text, so long lists are pasted by hand
+    const encoded = encodeURIComponent(text);
+    const fits = encoded.length < 6000;
+    const copied = navigator.clipboard.writeText(text);
+    window.open(`https://api.whatsapp.com/send${fits ? `?text=${encoded}` : ""}`, "_blank", "noopener,noreferrer");
+    copied
+      .then(() => setNotice(fits ? "" : "The list is too long to fill in automatically. It is copied: paste it into the WhatsApp chat."))
+      .catch(() => setNotice(fits ? "" : "The list is too long to send this way. Choose one division and try again."));
+  };
+
   const exportXlsx = () => {
     const data = list.map((r, i) => {
       const st = stats(r);
@@ -96,8 +130,10 @@ export default function ChuvaduAdminPage() {
         "#": i + 1, Code: r.code, Name: r.name, Phone: r.phone, Division: r.division, Designation: r.designation,
       };
       SESSIONS.forEach((s) => (row[s.title] = r.attendance[s.no] ? `Present ${formatIstTime(r.attendance[s.no])}` : sessionStarted(s) ? "Absent" : ""));
-      row["Attended"] = `${st.attended}/${SESSIONS.length}`;
-      row["Absent"] = st.missed;
+      if (showTotals) {
+        row["Attended"] = `${st.attended}/${SESSIONS.length}`;
+        row["Absent"] = st.missed;
+      }
       return row;
     });
     const wb = XLSX.utils.book_new();
@@ -171,11 +207,11 @@ export default function ChuvaduAdminPage() {
         </div>
         <select value={division} onChange={(e) => setDivision(e.target.value)} className={sel}>
           <option value="">All divisions</option>
-          {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          {divisions.map((d) => <option key={d.id} value={d.id}>{d.name} ({rows.filter((r) => r.divisionId === d.id).length})</option>)}
         </select>
         <select value={designation} onChange={(e) => setDesignation(e.target.value)} className={sel}>
           <option value="">All designations</option>
-          {designations.map((d) => <option key={d} value={d}>{d}</option>)}
+          {designations.map((d) => <option key={d} value={d}>{d} ({rows.filter((r) => r.designation === d).length})</option>)}
         </select>
         <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className={sel}>
           <option value="">Everyone</option>
@@ -185,7 +221,18 @@ export default function ChuvaduAdminPage() {
         <button onClick={exportXlsx} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-purple-700 px-4 text-sm font-semibold text-white">
           <Download size={16} /> Excel
         </button>
+        <button onClick={openPreview} disabled={!list.length} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
+          <Share2 size={16} /> WhatsApp list
+        </button>
       </div>
+      {preview !== null && (
+        <SharePreview
+          text={preview}
+          notice={notice}
+          onSend={() => sendWhatsApp(preview)}
+          onClose={() => setPreview(null)}
+        />
+      )}
       <p className="text-sm text-slate-600">Showing <b>{list.length}</b> of {rows.length} registered</p>
 
       <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-slate-200">
@@ -195,7 +242,7 @@ export default function ChuvaduAdminPage() {
               <th className="p-3">#</th><th className="p-3">Code</th><th className="p-3">Name</th><th className="p-3">Phone</th>
               <th className="p-3">Division</th><th className="p-3">Designation</th>
               {SESSIONS.map((s) => <th key={s.no} className="p-3 text-center">{s.title}</th>)}
-              <th className="p-3 text-center">Attended</th><th className="p-3 text-center">Absent</th>
+              {showTotals && <><th className="p-3 text-center">Attended</th><th className="p-3 text-center">Absent</th></>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -220,16 +267,56 @@ export default function ChuvaduAdminPage() {
                       )}
                     </td>
                   ))}
-                  <td className="p-3 text-center font-semibold">{st.attended}/{SESSIONS.length}</td>
-                  <td className="p-3 text-center">{held.length ? st.missed : "–"}</td>
+                  {showTotals && (
+                    <>
+                      <td className="p-3 text-center font-semibold">{st.attended}/{SESSIONS.length}</td>
+                      <td className="p-3 text-center">{held.length ? st.missed : "–"}</td>
+                    </>
+                  )}
                 </tr>
               );
             })}
-            {list.length === 0 && <tr><td colSpan={9 + SESSIONS.length} className="p-6 text-center text-slate-500">No matches</td></tr>}
+            {list.length === 0 && <tr><td colSpan={6 + SESSIONS.length + (showTotals ? 2 : 0)} className="p-6 text-center text-slate-500">No matches</td></tr>}
           </tbody>
         </table>
       </div>
     </div>
+  );
+}
+
+/* Shows the message as WhatsApp will, before anything is sent */
+function SharePreview({ text, notice, onSend, onClose }: { text: string; notice: string; onSend: () => void; onClose: () => void }) {
+  return (
+    <dialog
+      ref={(el) => {
+        if (el && !el.open) el.showModal();
+      }}
+      onClose={onClose}
+      aria-labelledby="share-title"
+      className="m-auto w-[min(28rem,calc(100vw-1.5rem))] rounded-2xl p-0 backdrop:bg-black/50"
+    >
+      <div className="flex max-h-[85vh] flex-col">
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
+          <h2 id="share-title" className="font-bold text-slate-900">Message preview</h2>
+          <button onClick={onClose} aria-label="Close preview" className="flex size-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto bg-[#efeae2] p-3">
+          <div className="whitespace-pre-wrap break-words rounded-lg bg-[#d9fdd3] p-3 text-sm text-slate-900 shadow-sm">
+            {/* *text* is bold in WhatsApp */}
+            {text.split(/\*([^*\n]+)\*/).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}
+          </div>
+        </div>
+        {notice && <p role="status" className="bg-amber-50 px-4 py-2 text-sm text-amber-800">{notice}</p>}
+        <div className="flex justify-end gap-2 border-t border-slate-200 p-3">
+          <button onClick={onClose} className="min-h-11 rounded-xl px-4 text-sm font-semibold text-slate-700 ring-1 ring-slate-300">Cancel</button>
+          <button onClick={onSend} className="flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white">
+            <Share2 size={16} /> Share on WhatsApp
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
