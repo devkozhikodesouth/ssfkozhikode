@@ -18,10 +18,11 @@ export async function GET(req: NextRequest) {
   try {
     await connectDB();
     Division.modelName;
-    const [regs, marks, open]: [any[], any[], boolean] = await Promise.all([
+    const [regs, marks, open, divisions]: [any[], any[], boolean, any[]] = await Promise.all([
       ChuvaduRegistration.find({}).populate("divisionId", "divisionName").sort({ createdAt: 1 }).lean(),
       ChuvaduAttendance.find({}).lean(),
       isChuvaduRegistrationOpen(),
+      Division.find({}).select("divisionName").sort({ divisionName: 1 }).lean(),
     ]);
     const bySession = new Map<string, Record<number, Date>>();
     for (const m of marks) {
@@ -32,6 +33,7 @@ export async function GET(req: NextRequest) {
       success: true,
       registrationOpen: open,
       scanPath: chuvaduScanPath,
+      divisions: divisions.map((d) => ({ id: String(d._id), name: d.divisionName })),
       registrations: regs.map((r) => ({
         id: String(r._id),
         code: r.code,
