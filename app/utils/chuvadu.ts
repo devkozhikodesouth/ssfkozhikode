@@ -14,23 +14,31 @@ export const CAMP = {
   startsAt: "2026-12-31T17:00:00+05:30", // countdown target
 } as const;
 
-/* TODO: replace with the final list of designations. Stored as plain text, so
+/* Designations shown in the registration form. Stored as plain text, so
  * changing this list never breaks records saved with an older value. */
 export const DESIGNATIONS = [
+  "District President",
+  "District General Secretary",
+  "District Executive Secretary",
+  "District Secretary",
+  "District Secretariat",
+  "District Executive",
   "Division President",
+  "Division General Secretary",
+  "Division Executive Secretary",
   "Division Secretary",
-  "Sector President",
-  "Sector Secretary",
-  "Unit President",
-  "Unit Secretary",
-  "Member",
-  "Other",
+  "Division Secretariat",
 ] as const;
 
 /* Camp sessions. Only one for now; add { no: 2, … } later and the admin report,
  * scanner and per-person counts pick it up. `startsAt` decides when a session
  * counts as held (people are only "absent" for sessions that have started). */
-export const SESSIONS = [{ no: 1, title: "Session 1", startsAt: "2026-12-31T17:00:00+05:30" }] as const;
+export const SESSIONS = [
+  { no: 1, title: "Session 1", startsAt: "2026-12-31T17:00:00+05:30" },
+  // // TEST session: remove (or set the real date/time) before the camp
+  // { no: 2, title: "Session 2", startsAt: "2026-12-30T09:00:00+05:30" },
+  // { no: 3, title: "Session 3", startsAt: "2026-12-29T09:00:00+05:30" },
+] as const;
 
 export const sessionStarted = (s: { startsAt: string }, now = Date.now()) => new Date(s.startsAt).getTime() <= now;
 
