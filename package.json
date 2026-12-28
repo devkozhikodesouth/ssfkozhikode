@@ -38,7 +38,6 @@
     "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
-  
   "devDependencies": {
     "@csstools/postcss-oklab-function": "^4.0.12",
     "@tailwindcss/postcss": "^4.1.16",
@@ -48,6 +47,7 @@
     "@types/react-dom": "^19",
     "@types/swiper": "^5.4.3",
     "autoprefixer": "^10.4.21",
+    "baseline-browser-mapping": "^2.11.46",
     "eslint": "^9",
     "eslint-config-next": "16.0.0",
     "postcss-preset-env": "^10.4.0",

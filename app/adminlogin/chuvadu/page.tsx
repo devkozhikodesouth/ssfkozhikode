@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Download, DoorClosed, DoorOpen, Loader2, Minus, Search, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, DoorClosed, DoorOpen, Loader2, Minus, Search, X } from "lucide-react";
 import * as XLSX from "xlsx";
 import { CAMP, SESSIONS, sessionStarted } from "@/app/utils/chuvadu";
 import { formatIstTime } from "@/app/utils/councillors";
@@ -22,7 +22,8 @@ export default function ChuvaduAdminPage() {
   const [designation, setDesignation] = useState("");
   const [filter, setFilter] = useState<Filter>("");
   const [q, setQ] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [linksOpen, setLinksOpen] = useState(false);
+  const [copiedNo, setCopiedNo] = useState<number | null>(null);
 
   const load = () =>
     fetch("/api/admin/chuvadu", { credentials: "include", cache: "no-store" })
@@ -81,10 +82,11 @@ export default function ChuvaduAdminPage() {
     if (!r.ok) setOpen(!next);
   };
 
-  const copyLink = async () => {
-    await navigator.clipboard.writeText(`${window.location.origin}${scanPath}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  const linkFor = (no: number) => `${typeof window === "undefined" ? "" : window.location.origin}${scanPath}/${no}`;
+  const copyLink = async (no: number) => {
+    await navigator.clipboard.writeText(linkFor(no));
+    setCopiedNo(no);
+    setTimeout(() => setCopiedNo((c) => (c === no ? null : c)), 1500);
   };
 
   const exportXlsx = () => {
@@ -117,12 +119,42 @@ export default function ChuvaduAdminPage() {
           <button onClick={toggleOpen} className={`flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold ${open ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700"}`}>
             {open ? <DoorOpen size={16} /> : <DoorClosed size={16} />} Registration {open ? "open" : "closed"}
           </button>
-          <button onClick={copyLink} className="flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-slate-700 ring-1 ring-slate-300">
-            {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? "Copied" : "Copy scanner link"}
+          <button
+            onClick={() => setLinksOpen((o) => !o)}
+            aria-expanded={linksOpen}
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-slate-700 ring-1 ring-slate-300"
+          >
+            <Copy size={16} /> Scanner links <ChevronDown size={16} className={`transition ${linksOpen ? "rotate-180" : ""}`} />
           </button>
         </div>
       </div>
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      {linksOpen && (
+        <div className="space-y-2 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+          <p className="text-sm font-semibold text-slate-700">Volunteer scanner links (one per session)</p>
+          <p className="text-xs text-slate-500">Share only with volunteers. Each link marks attendance for its own session.</p>
+          {SESSIONS.map((s) => (
+            <div key={s.no} className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center">
+              <div className="sm:w-44">
+                <p className="text-sm font-bold text-slate-900">{s.title}</p>
+                <p className="text-xs text-slate-500">
+                  {new Date(s.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })}
+                </p>
+              </div>
+              <input
+                readOnly
+                value={linkFor(s.no)}
+                onFocus={(e) => e.currentTarget.select()}
+                className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-600"
+              />
+              <button onClick={() => copyLink(s.no)} className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-purple-700 px-4 text-sm font-semibold text-white">
+                {copiedNo === s.no ? <Check size={16} /> : <Copy size={16} />} {copiedNo === s.no ? "Copied" : "Copy"}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Registered" value={scope.length} />
